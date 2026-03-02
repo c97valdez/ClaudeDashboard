@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Claude Code Workflow Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#080c14;--bg2:#0f1729;--bg3:#162036;--bg4:#1e2d4a;--text:#f0f4fc;--text2:#94a3c0;--text3:#5a6b8a;--blue:#3b82f6;--purple:#8b5cf6;--green:#22c55e;--orange:#f59e0b;--pink:#ec4899;--cyan:#06b6d4;--red:#ef4444;--lime:#84cc16;--glass:rgba(255,255,255,.04);--glass2:rgba(255,255,255,.07);--border:rgba(255,255,255,.08);--border2:rgba(255,255,255,.12);--r:12px}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+code,.mono{font-family:'Fira Code',monospace}
+
+/* === ANIMATED BACKGROUND === */
+.bg-anim{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none}
+.orb{position:absolute;border-radius:50%;filter:blur(80px);opacity:.12;animation:orbit 20s ease-in-out infinite}
+.orb-1{width:500px;height:500px;background:var(--blue);top:-10%;left:-5%;animation-duration:25s}
+.orb-2{width:400px;height:400px;background:var(--purple);top:50%;right:-10%;animation-duration:30s;animation-delay:-5s}
+.orb-3{width:350px;height:350px;background:var(--cyan);bottom:-10%;left:30%;animation-duration:22s;animation-delay:-10s}
+.orb-4{width:300px;height:300px;background:var(--pink);top:20%;left:50%;animation-duration:28s;animation-delay:-15s;opacity:.08}
+@keyframes orbit{0%,100%{transform:translate(0,0)}25%{transform:translate(40px,-30px)}50%{transform:translate(-20px,40px)}75%{transform:translate(30px,20px)}}
+
+/* Grid pattern overlay */
+.grid-overlay{position:fixed;inset:0;z-index:0;pointer-events:none;background-image:linear-gradient(rgba(255,255,255,.015) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.015) 1px,transparent 1px);background-size:60px 60px}
+
+/* === HEADER === */
+.header{position:sticky;top:0;z-index:100;backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);background:rgba(8,12,20,.8);border-bottom:1px solid var(--border);padding:14px 24px}
+.header-inner{max-width:1440px;margin:0 auto;display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:12px;flex-shrink:0}
+.logo-icon{width:38px;height:38px;background:linear-gradient(135deg,var(--blue),var(--purple));border-radius:10px;display:flex;align-items:center;justify-content:center;font-family:'Fira Code',monospace;font-weight:700;font-size:14px;color:white;position:relative;overflow:hidden}
+.logo-icon::after{content:'';position:absolute;inset:0;background:linear-gradient(135deg,transparent 40%,rgba(255,255,255,.2) 50%,transparent 60%);animation:shimmer 3s infinite}
+@keyframes shimmer{0%{transform:translateX(-100%)}100%{transform:translateX(100%)}}
+.logo h1{font-size:17px;font-weight:700;letter-spacing:-.02em}
+.logo h1 span{color:var(--text3);font-weight:400;font-size:13px;margin-left:8px}
+
+/* Tabs */
+.tabs{display:flex;gap:3px;background:rgba(255,255,255,.04);border-radius:10px;padding:3px}
+.tab{padding:8px 18px;border-radius:8px;font-size:13px;font-weight:500;cursor:pointer;transition:all .2s;color:var(--text2);border:none;background:0;font-family:inherit;white-space:nowrap}
+.tab:hover{color:var(--text);background:rgba(255,255,255,.05)}
+.tab.active{color:#fff;background:linear-gradient(135deg,var(--blue),var(--purple));box-shadow:0 2px 12px rgba(59,130,246,.3)}
+
+/* Search */
+.search-wrap{flex:1;min-width:180px;max-width:360px;margin-left:auto;position:relative}
+.search-wrap svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--text3);width:15px;height:15px;pointer-events:none}
+.search-input{width:100%;padding:8px 12px 8px 34px;background:rgba(255,255,255,.04);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:'Fira Code',monospace;font-size:12px;outline:none;transition:all .2s}
+.search-input::placeholder{color:var(--text3)}
+.search-input:focus{border-color:var(--blue);background:rgba(59,130,246,.06);box-shadow:0 0 0 3px rgba(59,130,246,.1)}
+
+/* === MAIN === */
+.main{position:relative;z-index:1;max-width:1440px;margin:0 auto;padding:32px 24px 80px}
+.tab-content{display:none;animation:fadeUp .4s ease}
+.tab-content.active{display:block}
+@keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+
+/* === SECTION TITLES === */
+.section-title{display:flex;align-items:center;gap:12px;margin:40px 0 20px}
+.section-title .icon-box{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+.section-title h2{font-size:20px;font-weight:700}
+.section-title p{font-size:14px;color:var(--text2);margin-left:auto}
+.section-subtitle{font-size:14px;color:var(--text2);margin:-12px 0 24px 48px;line-height:1.6;max-width:700px}
+
+/* === CONCEPT CARDS (Architecture top) === */
+.concepts{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:40px}
+.concept{padding:20px 16px;background:var(--glass);border:1px solid var(--border);border-radius:var(--r);text-align:center;position:relative;overflow:hidden;transition:all .25s}
+.concept:hover{background:var(--glass2);border-color:var(--border2);transform:translateY(-2px)}
+.concept::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;border-radius:3px 3px 0 0;opacity:0;transition:opacity .25s}
+.concept:hover::before{opacity:1}
+.concept .c-icon{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;margin:0 auto 12px;font-size:18px;position:relative}
+.concept .c-icon::after{content:'';position:absolute;inset:-2px;border-radius:14px;opacity:0;transition:opacity .3s}
+.concept:hover .c-icon::after{opacity:1}
+.concept h3{font-size:14px;font-weight:600;margin-bottom:6px}
+.concept p{font-size:12px;color:var(--text2);line-height:1.5}
+.concept .c-count{font-family:'Fira Code',monospace;font-size:20px;font-weight:700;margin-top:8px}
+
+.c-cmd{--c:var(--green)}.c-cmd .c-icon{background:rgba(34,197,94,.12);color:var(--green)}.c-cmd::before{background:var(--green)}.c-cmd .c-count{color:var(--green)}
+.c-skill{--c:var(--purple)}.c-skill .c-icon{background:rgba(139,92,246,.12);color:var(--purple)}.c-skill::before{background:var(--purple)}.c-skill .c-count{color:var(--purple)}
+.c-agent{--c:var(--orange)}.c-agent .c-icon{background:rgba(245,158,11,.12);color:var(--orange)}.c-agent::before{background:var(--orange)}.c-agent .c-count{color:var(--orange)}
+.c-mcp{--c:var(--cyan)}.c-mcp .c-icon{background:rgba(6,182,212,.12);color:var(--cyan)}.c-mcp::before{background:var(--cyan)}.c-mcp .c-count{color:var(--cyan)}
+.c-hook{--c:var(--pink)}.c-hook .c-icon{background:rgba(236,72,153,.12);color:var(--pink)}.c-hook::before{background:var(--pink)}.c-hook .c-count{color:var(--pink)}
+
+/* === PLUGIN CARDS === */
+.plugins-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(420px,1fr));gap:16px}
+.p-card{background:var(--glass);border:1px solid var(--border);border-radius:16px;overflow:hidden;transition:all .3s}
+.p-card:hover{border-color:var(--border2);box-shadow:0 8px 32px rgba(0,0,0,.3)}
+.p-head{padding:20px 20px 16px;display:flex;align-items:flex-start;gap:14px;cursor:pointer}
+.p-icon{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;position:relative}
+.p-icon .pulse{position:absolute;inset:-4px;border-radius:16px;animation:pulse 2.5s ease-in-out infinite;opacity:0}
+@keyframes pulse{0%,100%{opacity:0;transform:scale(.9)}50%{opacity:.15;transform:scale(1.05)}}
+.p-info{flex:1;min-width:0}
+.p-info h3{font-size:15px;font-weight:700;margin-bottom:2px;display:flex;align-items:center;gap:8px}
+.p-info h3 .ver{font-size:10px;font-family:'Fira Code',monospace;padding:2px 7px;border-radius:20px;background:rgba(255,255,255,.06);color:var(--text3);font-weight:500}
+.p-info .p-desc{font-size:13px;color:var(--text2);line-height:1.5;margin-top:6px}
+.p-stats{display:flex;gap:14px;margin-top:10px;flex-wrap:wrap}
+.p-stat{font-size:11px;font-family:'Fira Code',monospace;color:var(--text3);display:flex;align-items:center;gap:4px}
+.p-stat b{color:var(--text2);font-weight:600}
+.p-expand{margin-left:auto;color:var(--text3);font-size:18px;transition:transform .3s;flex-shrink:0;margin-top:4px}
+.p-card.open .p-expand{transform:rotate(180deg)}
+
+/* Plugin details (expandable) */
+.p-body{max-height:0;overflow:hidden;transition:max-height .4s ease}
+.p-card.open .p-body{max-height:2000px}
+.p-body-inner{padding:0 20px 20px;display:grid;gap:16px}
+.p-section h4{font-size:11px;font-family:'Fira Code',monospace;text-transform:uppercase;letter-spacing:.08em;color:var(--text3);margin-bottom:10px;display:flex;align-items:center;gap:6px}
+.p-section h4 .dot{width:6px;height:6px;border-radius:50%;display:inline-block}
+.p-item{display:flex;gap:10px;padding:10px 12px;background:rgba(255,255,255,.02);border:1px solid rgba(255,255,255,.04);border-radius:8px;margin-bottom:6px;transition:all .2s;align-items:flex-start}
+.p-item:hover{background:rgba(255,255,255,.04);border-color:var(--border)}
+.p-item code{font-family:'Fira Code',monospace;font-size:12px;white-space:nowrap;flex-shrink:0;font-weight:500;padding:2px 0}
+.p-item .desc{font-size:12px;color:var(--text2);line-height:1.5}
+.p-item .how{font-size:11px;color:var(--text3);margin-top:3px;font-style:italic}
+
+/* === MCP CARDS === */
+.mcp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.mcp-card{padding:20px;background:var(--glass);border:1px solid var(--border);border-radius:var(--r);transition:all .25s;cursor:default;position:relative;overflow:hidden}
+.mcp-card:hover{background:var(--glass2);border-color:rgba(6,182,212,.25);transform:translateY(-2px);box-shadow:0 6px 24px rgba(0,0,0,.2)}
+.mcp-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--cyan),var(--blue));opacity:0;transition:opacity .25s}
+.mcp-card:hover::before{opacity:1}
+.mcp-card h4{font-size:14px;font-weight:600;margin-bottom:4px;display:flex;align-items:center;gap:8px}
+.mcp-card h4 .mcp-type{font-size:10px;font-family:'Fira Code',monospace;padding:2px 8px;border-radius:20px;background:rgba(6,182,212,.1);color:var(--cyan)}
+.mcp-card .mcp-desc{font-size:13px;color:var(--text2);line-height:1.5;margin-bottom:10px}
+.mcp-card .mcp-how{font-size:12px;padding:8px 10px;background:rgba(0,0,0,.25);border-radius:6px;display:flex;align-items:flex-start;gap:6px}
+.mcp-card .mcp-how .lbl{font-size:10px;font-family:'Fira Code',monospace;color:var(--cyan);text-transform:uppercase;flex-shrink:0;padding-top:1px}
+.mcp-card .mcp-how .val{font-size:12px;color:var(--text2);line-height:1.4}
+.mcp-card .mcp-how code{color:var(--green);font-family:'Fira Code',monospace;font-size:11px}
+
+/* === SKILLS CARDS === */
+.skills-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px}
+.sk-card{padding:20px;background:var(--glass);border:1px solid var(--border);border-radius:var(--r);transition:all .25s;position:relative;overflow:hidden}
+.sk-card:hover{background:var(--glass2);border-color:rgba(139,92,246,.25);transform:translateY(-2px);box-shadow:0 6px 24px rgba(0,0,0,.2)}
+.sk-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--purple),var(--pink));opacity:0;transition:opacity .25s}
+.sk-card:hover::before{opacity:1}
+.sk-card h4{font-size:14px;font-weight:600;margin-bottom:2px;display:flex;align-items:center;gap:8px}
+.sk-card h4 .sk-src{font-size:10px;font-family:'Fira Code',monospace;padding:2px 8px;border-radius:20px;background:rgba(139,92,246,.1);color:var(--purple)}
+.sk-card .sk-desc{font-size:13px;color:var(--text2);line-height:1.5;margin:6px 0 10px}
+.sk-card .sk-trigger{font-size:12px;padding:8px 10px;background:rgba(0,0,0,.25);border-radius:6px}
+.sk-card .sk-trigger .lbl{font-size:10px;font-family:'Fira Code',monospace;color:var(--purple);text-transform:uppercase;margin-bottom:3px}
+.sk-card .sk-trigger .val{font-size:12px;color:var(--text2);line-height:1.4}
+.sk-card .sk-trigger code{color:var(--green);font-family:'Fira Code',monospace;font-size:11px}
+
+/* === WORKFLOW CARDS === */
+.wf-section{background:var(--glass);border:1px solid var(--border);border-radius:16px;padding:28px;margin-bottom:24px;position:relative;overflow:hidden;backdrop-filter:blur(8px)}
+.wf-section::before{content:'';position:absolute;top:0;left:0;bottom:0;width:4px;border-radius:4px 0 0 4px}
+.wf-header{display:flex;align-items:center;gap:16px;margin-bottom:8px}
+.wf-num{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-family:'Fira Code',monospace;font-size:18px;font-weight:700;flex-shrink:0}
+.wf-header h3{font-size:18px;font-weight:700}
+.wf-when{font-size:13px;color:var(--text2);margin:0 0 24px 60px;line-height:1.5}
+.wf-steps{display:flex;gap:0;flex-wrap:wrap;align-items:stretch}
+.wf-step{flex:1;min-width:180px;padding:16px;background:rgba(255,255,255,.02);border:1px solid rgba(255,255,255,.05);border-radius:10px;transition:all .25s}
+.wf-step:hover{background:rgba(255,255,255,.05);border-color:var(--border2)}
+.wf-step-num{font-family:'Fira Code',monospace;font-size:10px;color:var(--text3);margin-bottom:6px;text-transform:uppercase;letter-spacing:.05em}
+.wf-step h4{font-size:13px;font-weight:600;margin-bottom:8px}
+.wf-step .cmd{font-family:'Fira Code',monospace;font-size:11px;padding:5px 8px;background:rgba(0,0,0,.3);border-radius:5px;color:var(--green);display:inline-block;margin-bottom:8px}
+.wf-step p{font-size:12px;color:var(--text2);line-height:1.5}
+.wf-step .auto{font-size:10px;font-family:'Fira Code',monospace;color:var(--purple);margin-top:6px}
+.wf-arrow{display:flex;align-items:center;justify-content:center;width:32px;flex-shrink:0;color:var(--text3);font-size:16px}
+
+/* === REFERENCE TABLE === */
+.ref-filters{display:flex;gap:6px;margin-bottom:20px;flex-wrap:wrap}
+.rf-btn{padding:6px 14px;border-radius:20px;font-size:12px;font-weight:500;cursor:pointer;transition:all .2s;border:1px solid var(--border);background:0;color:var(--text2);font-family:inherit}
+.rf-btn:hover{background:rgba(255,255,255,.04);color:var(--text)}
+.rf-btn.active{border-color:var(--blue);color:var(--blue);background:rgba(59,130,246,.08)}
+.ref-wrap{overflow-x:auto;border-radius:var(--r);border:1px solid var(--border)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+thead th{text-align:left;padding:12px 14px;font-family:'Fira Code',monospace;font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--text3);background:rgba(255,255,255,.02);border-bottom:1px solid var(--border);position:sticky;top:0;white-space:nowrap}
+tbody tr{border-bottom:1px solid rgba(255,255,255,.03);transition:background .15s}
+tbody tr:hover{background:rgba(255,255,255,.03)}
+tbody tr.hidden{display:none}
+td{padding:10px 14px;vertical-align:top;line-height:1.5}
+.nm{font-family:'Fira Code',monospace;font-size:12px;font-weight:500;white-space:nowrap}
+.badge{display:inline-block;padding:2px 9px;border-radius:20px;font-size:10px;font-family:'Fira Code',monospace;font-weight:500;white-space:nowrap}
+.badge-cmd{background:rgba(34,197,94,.12);color:#4ade80}
+.badge-skill{background:rgba(139,92,246,.12);color:#a78bfa}
+.badge-agent{background:rgba(245,158,11,.12);color:#fbbf24}
+.badge-mcp{background:rgba(6,182,212,.12);color:#22d3ee}
+.badge-hook{background:rgba(236,72,153,.12);color:#f472b6}
+.src-badge{display:inline-block;padding:2px 7px;border-radius:20px;font-size:9px;font-family:'Fira Code',monospace;background:rgba(255,255,255,.05);color:var(--text3);white-space:nowrap}
+td code{font-family:'Fira Code',monospace;color:var(--cyan);font-size:11px;background:rgba(0,0,0,.2);padding:1px 5px;border-radius:3px}
+.no-results{text-align:center;padding:40px;color:var(--text3);font-size:14px;display:none}
+
+/* Responsive */
+@media(max-width:900px){.concepts{grid-template-columns:repeat(3,1fr)}.plugins-grid,.mcp-grid,.skills-grid{grid-template-columns:1fr}}
+@media(max-width:768px){.header-inner{flex-direction:column;align-items:stretch}.search-wrap{max-width:100%;margin-left:0}.tabs{overflow-x:auto}.concepts{grid-template-columns:repeat(2,1fr)}.wf-steps{flex-direction:column}.wf-arrow{transform:rotate(90deg);width:auto;height:28px}}
+@media(max-width:480px){.concepts{grid-template-columns:1fr}}
+
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--bg4);border-radius:3px}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+
+<!-- Animated background -->
+<div class="bg-anim"><div class="orb orb-1"></div><div class="orb orb-2"></div><div class="orb orb-3"></div><div class="orb orb-4"></div></div>
+<div class="grid-overlay"></div>
+
+<!-- Header -->
+<header class="header">
+<div class="header-inner">
+<div class="logo">
+<div class="logo-icon">CC</div>
+<h1>Claude Code<span>Workflow Dashboard</span></h1>
+</div>
+<nav class="tabs" role="tablist">
+<button class="tab active" role="tab" data-tab="arch" aria-selected="true">Architecture</button>
+<button class="tab" role="tab" data-tab="skills" aria-selected="false">Skills &amp; MCP</button>
+<button class="tab" role="tab" data-tab="workflows" aria-selected="false">Workflows</button>
+<button class="tab" role="tab" data-tab="ref" aria-selected="false">Reference</button>
+</nav>
+<div class="search-wrap">
+<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"/></svg>
+<input type="text" class="search-input" placeholder="Search everything..." id="search" aria-label="Search">
+</div>
+</div>
+</header>
+
+<main class="main">
+
+<!-- ======================= ARCHITECTURE TAB ======================= -->
+<div class="tab-content active" id="tab-arch">
+
+<div style="text-align:center;padding:32px 0 8px">
+<h2 style="font-size:26px;font-weight:800;background:linear-gradient(135deg,var(--blue),var(--purple),var(--cyan));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text">Your Complete Claude Code Setup</h2>
+<p style="color:var(--text2);font-size:15px;margin-top:8px;max-width:640px;margin-left:auto;margin-right:auto;line-height:1.6">7 plugins, 22 skills, 37 slash commands, 17 agents, 10 MCP servers, and 6 hook events &mdash; all working together. Here's every piece and how they connect.</p>
+</div>
+
+<!-- Concept cards -->
+<div class="concepts">
+<div class="concept c-cmd"><div class="c-icon">/</div><h3>Slash Commands</h3><p>You type these to trigger specific workflows</p><div class="c-count">37</div></div>
+<div class="concept c-skill"><div class="c-icon">S</div><h3>Skills</h3><p>I use these automatically when relevant to your task</p><div class="c-count">22</div></div>
+<div class="concept c-agent"><div class="c-icon">A</div><h3>Agents</h3><p>Autonomous sub-workers I spawn for complex jobs</p><div class="c-count">17</div></div>
+<div class="concept c-mcp"><div class="c-icon">M</div><h3>MCP Servers</h3><p>External services: email, calendar, design, browser</p><div class="c-count">10</div></div>
+<div class="concept c-hook"><div class="c-icon">H</div><h3>Hooks</h3><p>Invisible automation that fires on events behind the scenes</p><div class="c-count">6</div></div>
+</div>
+
+<!-- PLUGINS -->
+<div class="section-title"><div class="icon-box" style="background:rgba(34,197,94,.1);color:var(--green)">&#9646;</div><h2>Installed Plugins</h2><p>Click any card to expand full details</p></div>
+<p class="section-subtitle">Plugins bundle commands, skills, agents, and hooks into a single installable package. Each one extends what Claude Code can do.</p>
+
+<div class="plugins-grid">
+
+<!-- GSD -->
+<div class="p-card" onclick="this.classList.toggle('open')">
+<div class="p-head">
+<div class="p-icon" style="background:rgba(34,197,94,.12);color:var(--green)"><div class="pulse" style="background:var(--green)"></div>G</div>
+<div class="p-info">
+<h3>Get Shit Done (GSD) <span class="ver">v1.21</span></h3>
+<div class="p-desc">A full project management system that takes you from idea to shipped code. Plans projects, breaks them into phases, executes with parallel agents, debugs systematically, and verifies your work actually achieves its goals.</div>
+<div class="p-stats"><span class="p-stat"><b>31</b> commands</span><span class="p-stat"><b>11</b> agents</span><span class="p-stat"><b>3</b> hooks</span></div>
+</div>
+<div class="p-expand">&#9662;</div>
+</div>
+<div class="p-body"><div class="p-body-inner">
+<div class="p-section"><h4><span class="dot" style="background:var(--green)"></span> Key Commands (type these)</h4>
+<div class="p-item"><code style="color:var(--green)">/gsd:new-project</code><div><div class="desc">Initialize a new project. GSD interviews you about goals, spawns 4 research agents to study the domain, then builds a phased roadmap.</div><div class="how">Use when: Starting something from scratch</div></div></div>
+<div class="p-item"><code style="color:var(--green)">/gsd:plan-phase N</code><div><div class="desc">Create a detailed execution plan for phase N. Researches implementation approaches, breaks into tasks with dependencies, verifies plan quality.</div><div class="how">Use when: Ready to plan a specific phase of your roadmap</div></div></div>
+<div class="p-item"><code style="color:var(--green)">/gsd:execute-phase N</code><div><div class="desc">Execute all plans in a phase using parallel executor agents. Each task gets atomic commits and state tracking. Handles errors and deviations.</div><div class="how">Use when: Plan is approved and you want to build</div></div></div>
+<div class="p-item"><code style="color:var(--green)">/gsd:quick</code><div><div class="desc">Fast-track a small task. Skips research and planning agents, goes straight to execution with atomic commits. Add --full for full agent pipeline.</div><div class="how">Use when: Simple bug fix, small feature, one-off task</div></div></div>
+<div class="p-item"><code style="color:var(--green)">/gsd:debug</code><div><div class="desc">Start a persistent debug session. Uses scientific method: form hypothesis, gather evidence, test, narrow down. State persists across context resets.</div><div class="how">Use when: Something is broken and you're not sure why</div></div></div>
+<div class="p-item"><code style="color:var(--green)">/gsd:progress</code><div><div class="desc">Shows where you are: completed phases, current work, what's next. Routes you to the right next action automatically.</div><div class="how">Use when: Starting a session, checking status</div></div></div>
+<div class="p-item"><code style="color:var(--green)">/gsd:verify-work N</code><div><div class="desc">Validates that built features actually achieve the phase goal. Goal-backward analysis, not just "did tasks complete."</div><div class="how">Use when: Phase execution is done, before moving on</div></div></div>
+<div class="p-item"><code style="color:var(--green)">/gsd:resume-work</code><div><div class="desc">Restores full context from your last session: what was done, what's pending, blockers, and next steps.</div><div class="how">Use when: Picking up where you left off</div></div></div>
+<div class="p-item"><code style="color:var(--green)">/gsd:help</code><div><div class="desc">Shows all 31 GSD commands with descriptions and usage examples.</div><div class="how">Use when: You forget a command</div></div></div>
+</div>
+<div class="p-section"><h4><span class="dot" style="background:var(--orange)"></span> Agents (spawned automatically)</h4>
+<div class="p-item"><code style="color:var(--orange)">gsd-planner</code><div class="desc">Creates executable plans with task breakdown, dependency analysis, and goal-backward verification</div></div>
+<div class="p-item"><code style="color:var(--orange)">gsd-executor</code><div class="desc">Builds code from plans with atomic commits, deviation handling, and checkpoint protocols</div></div>
+<div class="p-item"><code style="color:var(--orange)">gsd-debugger</code><div class="desc">Investigates bugs using scientific method, manages debug sessions and checkpoints</div></div>
+<div class="p-item"><code style="color:var(--orange)">gsd-verifier</code><div class="desc">Checks that the codebase delivers what the phase promised, not just that tasks completed</div></div>
+<div class="p-item"><code style="color:var(--orange)">gsd-project-researcher</code><div class="desc">Researches domain ecosystem before roadmap creation (x4 in parallel)</div></div>
+<div class="p-item"><code style="color:var(--orange)">gsd-codebase-mapper</code><div class="desc">Analyzes codebase structure with focus areas: tech, architecture, quality, concerns</div></div>
+</div>
+</div></div>
+</div>
+
+<!-- Superpowers -->
+<div class="p-card" onclick="this.classList.toggle('open')">
+<div class="p-head">
+<div class="p-icon" style="background:rgba(139,92,246,.12);color:var(--purple)"><div class="pulse" style="background:var(--purple)"></div>S</div>
+<div class="p-info">
+<h3>Superpowers <span class="ver">v4.3.1</span></h3>
+<div class="p-desc">Development workflow skills that make Claude Code dramatically better at its job. Brainstorming before building, test-driven development, systematic debugging, code review, parallel execution, and more. These are skills I use automatically &mdash; you don't need to invoke them.</div>
+<div class="p-stats"><span class="p-stat"><b>14</b> skills</span><span class="p-stat"><b>3</b> commands</span><span class="p-stat"><b>1</b> agent</span></div>
+</div>
+<div class="p-expand">&#9662;</div>
+</div>
+<div class="p-body"><div class="p-body-inner">
+<div class="p-section"><h4><span class="dot" style="background:var(--green)"></span> Slash Commands</h4>
+<div class="p-item"><code style="color:var(--green)">/brainstorm</code><div><div class="desc">Starts a collaborative design session. I ask questions one at a time, explore approaches, and present a design for your approval before any code is written.</div><div class="how">Use when: You have an idea and want to think it through before building</div></div></div>
+<div class="p-item"><code style="color:var(--green)">/write-plan</code><div><div class="desc">Takes requirements or a spec and breaks it into a detailed step-by-step implementation plan with bite-sized tasks.</div><div class="how">Use when: You know what to build and need a structured plan</div></div></div>
+<div class="p-item"><code style="color:var(--green)">/execute-plan</code><div><div class="desc">Executes a written plan in batches with review checkpoints between each batch. You approve before the next batch starts.</div><div class="how">Use when: You have a plan and want to start building with oversight</div></div></div>
+</div>
+<div class="p-section"><h4><span class="dot" style="background:var(--purple)"></span> Skills (auto-triggered)</h4>
+<div class="p-item"><code style="color:var(--purple)">brainstorming</code><div><div class="desc">Activates before any creative work. Explores your intent, requirements, and constraints before touching code. Proposes 2-3 approaches with trade-offs.</div><div class="how">Triggers: When you ask to build, create, or design something new</div></div></div>
+<div class="p-item"><code style="color:var(--purple)">systematic-debugging</code><div><div class="desc">Forces root-cause analysis before attempting fixes. Forms hypotheses, gathers evidence, tests systematically. Prevents "shotgun debugging."</div><div class="how">Triggers: On any bug, test failure, or unexpected behavior</div></div></div>
+<div class="p-item"><code style="color:var(--purple)">test-driven-development</code><div><div class="desc">Writes a failing test first, then the minimum code to pass it. Ensures everything is tested from the start.</div><div class="how">Triggers: When implementing features or fixing bugs</div></div></div>
+<div class="p-item"><code style="color:var(--purple)">verification-before-completion</code><div><div class="desc">Runs actual verification commands and confirms output before claiming anything is "done" or "fixed." Evidence before assertions.</div><div class="how">Triggers: Before I say "all done" or "tests pass"</div></div></div>
+<div class="p-item"><code style="color:var(--purple)">dispatching-parallel-agents</code><div><div class="desc">When facing 2+ independent tasks, spawns parallel agents instead of doing them sequentially. Major speed boost.</div><div class="how">Triggers: Multiple unrelated tasks identified</div></div></div>
+<div class="p-item"><code style="color:var(--purple)">requesting-code-review</code><div><div class="desc">After completing major features, requests spec compliance and code quality review through the code-reviewer agent.</div><div class="how">Triggers: Say "review my code" or after major implementation</div></div></div>
+<div class="p-item"><code style="color:var(--purple)">finishing-a-development-branch</code><div><div class="desc">Presents structured options when work is complete: merge to main, create PR for review, or cleanup. Guides branch completion.</div><div class="how">Triggers: Say "finish this branch" or "we're done"</div></div></div>
+</div>
+<div class="p-section"><h4><span class="dot" style="background:var(--orange)"></span> Agent</h4>
+<div class="p-item"><code style="color:var(--orange)">code-reviewer</code><div class="desc">Senior code reviewer that validates your implementation against the original plan, checks quality, security, and provides actionable feedback</div></div>
+</div>
+</div></div>
+</div>
+
+<!-- Claude-Mem -->
+<div class="p-card" onclick="this.classList.toggle('open')">
+<div class="p-head">
+<div class="p-icon" style="background:rgba(6,182,212,.12);color:var(--cyan)"><div class="pulse" style="background:var(--cyan)"></div>M</div>
+<div class="p-info">
+<h3>Claude-Mem <span class="ver">v10.2.6</span></h3>
+<div class="p-desc">Persistent memory across sessions. Automatically records everything you work on &mdash; decisions, bugs fixed, code written, discoveries. Searchable via MCP, timeline view, vector embeddings for semantic search. The context you see at the top of each session comes from here.</div>
+<div class="p-stats"><span class="p-stat"><b>2</b> commands</span><span class="p-stat"><b>1</b> MCP server</span><span class="p-stat"><b>5</b> hooks</span></div>
+</div>
+<div class="p-expand">&#9662;</div>
+</div>
+<div class="p-body"><div class="p-body-inner">
+<div class="p-section"><h4><span class="dot" style="background:var(--green)"></span> Commands</h4>
+<div class="p-item"><code style="color:var(--green)">/mem-search</code><div><div class="desc">Search your entire work history across all sessions. Finds past decisions, solutions, code patterns, and context.</div><div class="how">Use when: "How did we solve X last time?" or "What was the decision about Y?"</div></div></div>
+<div class="p-item"><code style="color:var(--green)">/make-plan</code><div><div class="desc">Creates an implementation plan while discovering relevant documentation and past work from your memory.</div><div class="how">Use when: Planning work that might relate to past sessions</div></div></div>
+</div>
+<div class="p-section"><h4><span class="dot" style="background:var(--pink)"></span> Hooks (all automatic)</h4>
+<div class="p-item"><code style="color:var(--pink)">SessionStart</code><div class="desc">Loads recent context into your session &mdash; that's the context index you see at the top of each conversation</div></div>
+<div class="p-item"><code style="color:var(--pink)">UserPromptSubmit</code><div class="desc">Records your prompts for context continuity</div></div>
+<div class="p-item"><code style="color:var(--pink)">PostToolUse</code><div class="desc">Captures observations as I use tools &mdash; file reads, edits, commands, discoveries</div></div>
+<div class="p-item"><code style="color:var(--pink)">Stop</code><div class="desc">Saves a session summary when conversation ends</div></div>
+</div>
+</div></div>
+</div>
+
+<!-- UI/UX Pro Max -->
+<div class="p-card" onclick="this.classList.toggle('open')">
+<div class="p-head">
+<div class="p-icon" style="background:rgba(236,72,153,.12);color:var(--pink)"><div class="pulse" style="background:var(--pink)"></div>U</div>
+<div class="p-info">
+<h3>UI/UX Pro Max <span class="ver">v2.0.1</span></h3>
+<div class="p-desc">Design intelligence toolkit. When you ask me to build anything visual, this skill activates and gives me access to 50 curated styles, 21 color palettes, 50 font pairings, 20 chart types, and stack-specific guidelines for React, Next.js, Tailwind, shadcn/ui, Vue, Svelte, Flutter, and SwiftUI. It's what powered the design of this dashboard.</div>
+<div class="p-stats"><span class="p-stat"><b>1</b> skill</span><span class="p-stat">auto-trigger</span></div>
+</div>
+<div class="p-expand">&#9662;</div>
+</div>
+<div class="p-body"><div class="p-body-inner">
+<div class="p-section"><h4><span class="dot" style="background:var(--purple)"></span> How It Works</h4>
+<div class="p-item"><code style="color:var(--purple)">auto-trigger</code><div><div class="desc">Activates automatically whenever you discuss UI design, components, layouts, styles, color palettes, or typography. No command needed.</div><div class="how">Just say: "build me a landing page", "design a dashboard", "create a card component"</div></div></div>
+<div class="p-item"><code style="color:var(--green)">"use ui-ux-pro-max"</code><div><div class="desc">Explicit activation if you want to make sure the design intelligence is engaged.</div><div class="how">Say this when asking about: styles, fonts, colors, accessibility, responsive design</div></div></div>
+</div>
+<div class="p-section"><h4><span class="dot" style="background:var(--cyan)"></span> What It Provides</h4>
+<div class="p-item"><div class="desc"><strong>50 UI styles</strong> &mdash; glassmorphism, brutalism, neumorphism, minimalism, bento grid, claymorphism, dark mode, skeuomorphism, and 42 more with CSS variables and implementation checklists</div></div>
+<div class="p-item"><div class="desc"><strong>21 color palettes</strong> &mdash; curated by product type (SaaS, e-commerce, healthcare, fintech, beauty, etc.) with hex values and contrast ratios</div></div>
+<div class="p-item"><div class="desc"><strong>50 font pairings</strong> &mdash; heading + body combinations with Google Fonts imports, mood tags, and best-for recommendations</div></div>
+<div class="p-item"><div class="desc"><strong>9 stack guidelines</strong> &mdash; React, Next.js, Vue, Svelte, Tailwind, shadcn/ui, SwiftUI, React Native, Flutter with do/don't patterns</div></div>
+</div>
+</div></div>
+</div>
+
+<!-- Plugin Dev -->
+<div class="p-card" onclick="this.classList.toggle('open')">
+<div class="p-head">
+<div class="p-icon" style="background:rgba(245,158,11,.12);color:var(--orange)"><div class="pulse" style="background:var(--orange)"></div>P</div>
+<div class="p-info">
+<h3>Plugin Dev <span class="ver">toolkit</span></h3>
+<div class="p-desc">Everything you need to build your own Claude Code plugins. Guided workflows for creating skills, commands, hooks, agents, and MCP integrations. This is what was used to build the legal-drafter plugin.</div>
+<div class="p-stats"><span class="p-stat"><b>1</b> command</span><span class="p-stat"><b>7</b> skills</span><span class="p-stat"><b>3</b> agents</span></div>
+</div>
+<div class="p-expand">&#9662;</div>
+</div>
+<div class="p-body"><div class="p-body-inner">
+<div class="p-section"><h4><span class="dot" style="background:var(--green)"></span> Command</h4>
+<div class="p-item"><code style="color:var(--green)">/create-plugin</code><div><div class="desc">Walks you through creating a complete plugin from scratch: concept, component design, implementation, and validation.</div><div class="how">Use when: You want to build a new Claude Code plugin</div></div></div>
+</div>
+<div class="p-section"><h4><span class="dot" style="background:var(--purple)"></span> Skills (auto-triggered during plugin work)</h4>
+<div class="p-item"><code style="color:var(--purple)">plugin-structure</code><div class="desc">Scaffolds plugin directories, manifests, and organizes components</div></div>
+<div class="p-item"><code style="color:var(--purple)">skill-development</code><div class="desc">Creates effective skills with progressive disclosure and best practices</div></div>
+<div class="p-item"><code style="color:var(--purple)">command-development</code><div class="desc">Creates slash commands with YAML frontmatter and dynamic arguments</div></div>
+<div class="p-item"><code style="color:var(--purple)">hook-development</code><div class="desc">Creates event-driven hooks for SessionStart, PostToolUse, PreToolUse, Stop, etc.</div></div>
+<div class="p-item"><code style="color:var(--purple)">agent-development</code><div class="desc">Creates autonomous agents with system prompts and triggering conditions</div></div>
+<div class="p-item"><code style="color:var(--purple)">mcp-integration</code><div class="desc">Integrates external MCP servers (stdio, HTTP, WebSocket) into plugins</div></div>
+<div class="p-item"><code style="color:var(--purple)">plugin-settings</code><div class="desc">Implements per-project plugin configuration files</div></div>
+</div>
+<div class="p-section"><h4><span class="dot" style="background:var(--orange)"></span> Agents</h4>
+<div class="p-item"><code style="color:var(--orange)">agent-creator</code><div class="desc">Transforms your requirements into a precisely-tuned agent specification</div></div>
+<div class="p-item"><code style="color:var(--orange)">plugin-validator</code><div class="desc">Comprehensive validation: structure, manifests, naming, component wiring</div></div>
+<div class="p-item"><code style="color:var(--orange)">skill-reviewer</code><div class="desc">Reviews skill quality, triggering effectiveness, and best practices</div></div>
+</div>
+</div></div>
+</div>
+
+<!-- Agent SDK Dev -->
+<div class="p-card" onclick="this.classList.toggle('open')">
+<div class="p-head">
+<div class="p-icon" style="background:rgba(239,68,68,.12);color:var(--red)"><div class="pulse" style="background:var(--red)"></div>A</div>
+<div class="p-info">
+<h3>Agent SDK Dev</h3>
+<div class="p-desc">Build standalone AI agents using the Claude Agent SDK. Supports both TypeScript and Python. Scaffolds new apps, verifies they follow SDK best practices, and checks deployment readiness.</div>
+<div class="p-stats"><span class="p-stat"><b>1</b> command</span><span class="p-stat"><b>2</b> agents</span></div>
+</div>
+<div class="p-expand">&#9662;</div>
+</div>
+<div class="p-body"><div class="p-body-inner">
+<div class="p-section"><h4><span class="dot" style="background:var(--green)"></span> Command</h4>
+<div class="p-item"><code style="color:var(--green)">/new-sdk-app</code><div><div class="desc">Scaffolds a new Claude Agent SDK application. Asks TypeScript or Python, gathers requirements, sets up project structure.</div><div class="how">Use when: You want to build a standalone AI agent (not a Claude Code plugin)</div></div></div>
+</div>
+<div class="p-section"><h4><span class="dot" style="background:var(--orange)"></span> Agents</h4>
+<div class="p-item"><code style="color:var(--orange)">agent-sdk-verifier-ts</code><div class="desc">Verifies TypeScript Agent SDK apps: SDK installation, config, patterns, type safety, deployment readiness</div></div>
+<div class="p-item"><code style="color:var(--orange)">agent-sdk-verifier-py</code><div class="desc">Verifies Python Agent SDK apps: environment, SDK usage, code quality, deployment readiness</div></div>
+</div>
+</div></div>
+</div>
+
+<!-- Legal Drafter -->
+<div class="p-card" onclick="this.classList.toggle('open')">
+<div class="p-head">
+<div class="p-icon" style="background:rgba(148,163,192,.12);color:var(--text2)"><div class="pulse" style="background:var(--text2)"></div>L</div>
+<div class="p-info">
+<h3>Legal Drafter <span class="ver">local</span></h3>
+<div class="p-desc">Custom-built plugin for your UOSH case work. Automatically detects when evidence files change in the legal-workspace and flags what needs updating in the evidence binder.</div>
+<div class="p-stats"><span class="p-stat"><b>1</b> hook</span><span class="p-stat">SessionStart</span></div>
+</div>
+<div class="p-expand">&#9662;</div>
+</div>
+<div class="p-body"><div class="p-body-inner">
+<div class="p-section"><h4><span class="dot" style="background:var(--pink)"></span> Hook</h4>
+<div class="p-item"><code style="color:var(--pink)">SessionStart</code><div><div class="desc">Runs a shell script that checks for changes in your evidence pipeline files. If anything changed since your last session, it tells me so we can update the binder.</div><div class="how">Activates: Automatically when you start Claude Code in legal-workspace</div></div></div>
+</div>
+</div></div>
+</div>
+
+</div><!-- end plugins-grid -->
+</div><!-- end arch tab -->
+
+<!-- ======================= SKILLS & MCP TAB ======================= -->
+<div class="tab-content" id="tab-skills">
+
+<!-- MCP Section -->
+<div class="section-title"><div class="icon-box" style="background:rgba(6,182,212,.1);color:var(--cyan)">M</div><h2>MCP Servers</h2></div>
+<p class="section-subtitle">Model Context Protocol servers connect me to external services. You just ask naturally &mdash; I handle the tool calls behind the scenes. No commands to memorize.</p>
+
+<div class="mcp-grid">
+<div class="mcp-card"><h4>Gmail <span class="mcp-type">email</span></h4><div class="mcp-desc">Read, search, and draft emails from your Gmail account. Search by sender, subject, date, or content. Read full threads. Create drafts.</div><div class="mcp-how"><span class="lbl">say:</span><div class="val"><code>"check my email"</code> &middot; <code>"search emails from Flynn"</code> &middot; <code>"draft a reply to..."</code></div></div></div>
+
+<div class="mcp-card"><h4>Google Calendar <span class="mcp-type">scheduling</span></h4><div class="mcp-desc">View upcoming events, find free time, create meetings, update or cancel events. Works with all your calendars.</div><div class="mcp-how"><span class="lbl">say:</span><div class="val"><code>"what's on my calendar today"</code> &middot; <code>"schedule a meeting"</code> &middot; <code>"when am I free this week"</code></div></div></div>
+
+<div class="mcp-card"><h4>Otter.ai <span class="mcp-type">transcripts</span></h4><div class="mcp-desc">Access your meeting transcripts. List recent recordings, search across all transcripts, read specific conversations. Great for finding what was said in meetings.</div><div class="mcp-how"><span class="lbl">say:</span><div class="val"><code>"search my Otter transcripts for..."</code> &middot; <code>"list my recent meetings"</code> &middot; <code>"what did we discuss about X"</code></div></div></div>
+
+<div class="mcp-card"><h4>Figma <span class="mcp-type">design</span></h4><div class="mcp-desc">Read designs from Figma files, take screenshots of components, get design context for code generation. Supports Code Connect for mapping components to your codebase.</div><div class="mcp-how"><span class="lbl">say:</span><div class="val">Share a <code>figma.com/design/...</code> URL &middot; <code>"get the design from Figma"</code></div></div></div>
+
+<div class="mcp-card"><h4>Chrome Browser <span class="mcp-type">automation</span></h4><div class="mcp-desc">Control Chrome directly: navigate to URLs, click elements, fill forms, read page content, take screenshots, record GIFs. Full browser automation.</div><div class="mcp-how"><span class="lbl">say:</span><div class="val"><code>"open this URL in Chrome"</code> &middot; <code>"click the submit button"</code> &middot; <code>"fill in the form"</code></div></div></div>
+
+<div class="mcp-card"><h4>Claude-Mem Search <span class="mcp-type">memory</span></h4><div class="mcp-desc">Search your persistent work history. Find past decisions, code patterns, debugging solutions, and project context from any previous session.</div><div class="mcp-how"><span class="lbl">say:</span><div class="val"><code>"search my memory for..."</code> &middot; <code>/mem-search</code> &middot; <code>"how did we solve X last time"</code></div></div></div>
+
+<div class="mcp-card"><h4>Context7 <span class="mcp-type">docs</span></h4><div class="mcp-desc">Fetches up-to-date documentation for any library or framework. When I need to look up API docs, this provides current, accurate information.</div><div class="mcp-how"><span class="lbl">say:</span><div class="val">Automatic when I need library docs &middot; <code>"look up the Next.js docs for..."</code></div></div></div>
+
+<div class="mcp-card"><h4>Gamma <span class="mcp-type">presentations</span></h4><div class="mcp-desc">Generate AI-powered presentations, documents, webpages, and social posts. Creates professional slides from descriptions.</div><div class="mcp-how"><span class="lbl">say:</span><div class="val"><code>"create a presentation about..."</code> &middot; <code>"make slides for..."</code></div></div></div>
+
+<div class="mcp-card"><h4>Indeed <span class="mcp-type">jobs</span></h4><div class="mcp-desc">Search job listings, get job details, research company data, and access your resume. Full job search capabilities.</div><div class="mcp-how"><span class="lbl">say:</span><div class="val"><code>"search Indeed for compliance jobs in Utah"</code> &middot; <code>"get company info for..."</code></div></div></div>
+
+<div class="mcp-card"><h4>Jotform <span class="mcp-type">forms</span></h4><div class="mcp-desc">Create, search, and manage forms. Build surveys, intake forms, registration forms. Submit entries and assign forms.</div><div class="mcp-how"><span class="lbl">say:</span><div class="val"><code>"create a form for client intake"</code> &middot; <code>"search my forms"</code></div></div></div>
+</div>
+
+<!-- Skills Section -->
+<div class="section-title" style="margin-top:48px"><div class="icon-box" style="background:rgba(139,92,246,.1);color:var(--purple)">S</div><h2>All Skills</h2></div>
+<p class="section-subtitle">Skills are specialized knowledge and workflows I apply automatically when relevant. You don't type a command &mdash; they activate based on what you're asking me to do. Think of them as "how I think about problems."</p>
+
+<div class="skills-grid">
+<div class="sk-card"><h4>brainstorming <span class="sk-src">superpowers</span></h4><div class="sk-desc">Explores your intent, requirements, and constraints before any code is written. Asks questions one at a time, proposes 2-3 approaches with trade-offs, presents a design for approval.</div><div class="sk-trigger"><div class="lbl">triggers when:</div><div class="val">You ask to build, create, or design something new. Or type <code>/brainstorm</code></div></div></div>
+
+<div class="sk-card"><h4>systematic-debugging <span class="sk-src">superpowers</span></h4><div class="sk-desc">Forces scientific method: form hypothesis, gather evidence, test, narrow down. Prevents "shotgun debugging" where random fixes are tried without understanding the root cause.</div><div class="sk-trigger"><div class="lbl">triggers when:</div><div class="val">Any bug report, test failure, error message, or unexpected behavior</div></div></div>
+
+<div class="sk-card"><h4>test-driven-development <span class="sk-src">superpowers</span></h4><div class="sk-desc">Writes a failing test that describes expected behavior, then writes the minimum code to make it pass. Red-green-refactor cycle.</div><div class="sk-trigger"><div class="lbl">triggers when:</div><div class="val">Implementing features or fixing bugs with clear expected behavior</div></div></div>
+
+<div class="sk-card"><h4>writing-plans <span class="sk-src">superpowers</span></h4><div class="sk-desc">Takes requirements and breaks them into a detailed implementation plan with bite-sized, ordered tasks. Each task has clear acceptance criteria.</div><div class="sk-trigger"><div class="lbl">triggers when:</div><div class="val">Multi-step tasks with specs/requirements. Or type <code>/write-plan</code></div></div></div>
+
+<div class="sk-card"><h4>executing-plans <span class="sk-src">superpowers</span></h4><div class="sk-desc">Works through a plan in batches, pausing between batches for your review. You approve each batch before the next one starts.</div><div class="sk-trigger"><div class="lbl">triggers when:</div><div class="val">A written plan exists and it's time to build. Or type <code>/execute-plan</code></div></div></div>
+
+<div class="sk-card"><h4>verification-before-completion <span class="sk-src">superpowers</span></h4><div class="sk-desc">Runs actual verification commands (tests, builds, linting) and reads the output before claiming anything is done. Evidence before assertions, always.</div><div class="sk-trigger"><div class="lbl">triggers when:</div><div class="val">About to say "done", "fixed", or "tests pass"</div></div></div>
+
+<div class="sk-card"><h4>dispatching-parallel-agents <span class="sk-src">superpowers</span></h4><div class="sk-desc">Identifies 2+ independent tasks and runs them simultaneously with separate agents. Dramatically faster than sequential execution.</div><div class="sk-trigger"><div class="lbl">triggers when:</div><div class="val">Multiple independent tasks are identified in your request</div></div></div>
+
+<div class="sk-card"><h4>subagent-driven-development <span class="sk-src">superpowers</span></h4><div class="sk-desc">Spawns a fresh agent for each task with a focused context. Each agent's work gets a two-stage review before integration.</div><div class="sk-trigger"><div class="lbl">triggers when:</div><div class="val">Executing implementation plans with many independent tasks</div></div></div>
+
+<div class="sk-card"><h4>requesting-code-review <span class="sk-src">superpowers</span></h4><div class="sk-desc">After major features are complete, spawns the code-reviewer agent to check your work against the original spec and coding standards.</div><div class="sk-trigger"><div class="lbl">triggers when:</div><div class="val">Say <code>"review my code"</code> or after completing a major implementation</div></div></div>
+
+<div class="sk-card"><h4>receiving-code-review <span class="sk-src">superpowers</span></h4><div class="sk-desc">When receiving feedback, verifies it's technically correct before implementing. Pushes back on bad suggestions instead of blindly agreeing.</div><div class="sk-trigger"><div class="lbl">triggers when:</div><div class="val">Code review feedback is provided</div></div></div>
+
+<div class="sk-card"><h4>finishing-a-development-branch <span class="sk-src">superpowers</span></h4><div class="sk-desc">When work is complete, presents structured options: merge to main, create a PR for David's review, or cleanup without merging.</div><div class="sk-trigger"><div class="lbl">triggers when:</div><div class="val">Say <code>"finish this branch"</code>, <code>"we're done"</code>, or <code>"create a PR"</code></div></div></div>
+
+<div class="sk-card"><h4>using-git-worktrees <span class="sk-src">superpowers</span></h4><div class="sk-desc">Creates isolated git worktrees for feature work that needs separation from your current workspace. Smart directory selection.</div><div class="sk-trigger"><div class="lbl">triggers when:</div><div class="val">Say <code>"create a worktree"</code> or starting isolated feature work</div></div></div>
+
+<div class="sk-card"><h4>writing-skills <span class="sk-src">superpowers</span></h4><div class="sk-desc">Creates or edits Claude Code skills using TDD methodology. Tests that the skill triggers correctly and provides the right guidance.</div><div class="sk-trigger"><div class="lbl">triggers when:</div><div class="val">Say <code>"create a new skill"</code> or <code>"edit this skill"</code></div></div></div>
+
+<div class="sk-card"><h4>ui-ux-pro-max <span class="sk-src">ui-ux-pro-max</span></h4><div class="sk-desc">Design intelligence with 50 styles, 21 color palettes, 50 font pairings, and stack guidelines. Generates complete design systems for any project type.</div><div class="sk-trigger"><div class="lbl">triggers when:</div><div class="val">Any UI/UX work: design, build, layout, style, color, typography</div></div></div>
+
+<div class="sk-card"><h4>plugin-structure <span class="sk-src">plugin-dev</span></h4><div class="sk-desc">Scaffolds plugin directory layout, manifests, and component organization following Claude Code plugin architecture best practices.</div><div class="sk-trigger"><div class="lbl">triggers when:</div><div class="val">Creating or scaffolding a new plugin</div></div></div>
+
+<div class="sk-card"><h4>skill-development <span class="sk-src">plugin-dev</span></h4><div class="sk-desc">Guides creation of effective skills with progressive disclosure, bundled resources, and proper triggering descriptions.</div><div class="sk-trigger"><div class="lbl">triggers when:</div><div class="val">Creating a skill for a plugin</div></div></div>
+
+<div class="sk-card"><h4>hook-development <span class="sk-src">plugin-dev</span></h4><div class="sk-desc">Creates event-driven hooks for any supported event: SessionStart, PostToolUse, PreToolUse, Stop, UserPromptSubmit, and more.</div><div class="sk-trigger"><div class="lbl">triggers when:</div><div class="val">Creating hooks or event-driven automation</div></div></div>
+
+<div class="sk-card"><h4>command-development <span class="sk-src">plugin-dev</span></h4><div class="sk-desc">Creates slash commands with YAML frontmatter, dynamic arguments, file references, bash execution, and user interaction patterns.</div><div class="sk-trigger"><div class="lbl">triggers when:</div><div class="val">Creating a new slash command</div></div></div>
+
+<div class="sk-card"><h4>agent-development <span class="sk-src">plugin-dev</span></h4><div class="sk-desc">Creates autonomous agent specifications with system prompts, triggering conditions, available tools, and expert personas.</div><div class="sk-trigger"><div class="lbl">triggers when:</div><div class="val">Creating an agent for a plugin</div></div></div>
+
+<div class="sk-card"><h4>mcp-integration <span class="sk-src">plugin-dev</span></h4><div class="sk-desc">Integrates Model Context Protocol servers (stdio, SSE, HTTP, WebSocket) into plugins for external tool and service access.</div><div class="sk-trigger"><div class="lbl">triggers when:</div><div class="val">Adding MCP server to a plugin</div></div></div>
+
+<div class="sk-card"><h4>plugin-settings <span class="sk-src">plugin-dev</span></h4><div class="sk-desc">Implements per-project plugin configuration using .local.md files with YAML frontmatter. Makes plugin behavior configurable.</div><div class="sk-trigger"><div class="lbl">triggers when:</div><div class="val">Making plugin behavior configurable</div></div></div>
+</div>
+
+</div><!-- end skills tab -->
+
+<!-- ======================= WORKFLOWS TAB ======================= -->
+<div class="tab-content" id="tab-workflows">
+
+<div style="text-align:center;padding:20px 0 32px">
+<h2 style="font-size:24px;font-weight:800;background:linear-gradient(135deg,var(--green),var(--cyan));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text">Common Workflows</h2>
+<p style="color:var(--text2);font-size:14px;margin-top:8px">"What do I type to do X?" &mdash; Follow these step-by-step paths.</p>
+</div>
+
+<div class="wf-section" style="--wf:var(--green)"><div style="position:absolute;top:0;left:0;bottom:0;width:4px;background:var(--green);border-radius:4px 0 0 4px"></div>
+<div class="wf-header"><div class="wf-num" style="background:rgba(34,197,94,.12);color:var(--green)">1</div><h3>Start a New Project</h3></div>
+<div class="wf-when">When you're starting from scratch and want a full roadmap with phased execution.</div>
+<div class="wf-steps">
+<div class="wf-step"><div class="wf-step-num">step 1</div><h4>Initialize</h4><div class="cmd">/gsd:new-project</div><p>Describe your project. GSD interviews you, spawns 4 parallel research agents, builds a phased roadmap.</p><div class="auto">agents: gsd-project-researcher x4, gsd-roadmapper</div></div>
+<div class="wf-arrow">&#8594;</div>
+<div class="wf-step"><div class="wf-step-num">step 2</div><h4>Plan Phase</h4><div class="cmd">/gsd:plan-phase 1</div><p>Creates detailed PLAN.md with tasks, dependencies, and verification criteria for the first phase.</p><div class="auto">agents: gsd-phase-researcher, gsd-planner</div></div>
+<div class="wf-arrow">&#8594;</div>
+<div class="wf-step"><div class="wf-step-num">step 3</div><h4>Execute</h4><div class="cmd">/gsd:execute-phase 1</div><p>Parallel executor agents build the code. Atomic commits, state tracking, error handling.</p><div class="auto">agents: gsd-executor</div></div>
+<div class="wf-arrow">&#8594;</div>
+<div class="wf-step"><div class="wf-step-num">step 4</div><h4>Verify</h4><div class="cmd">/gsd:verify-work 1</div><p>Goal-backward verification: does the code actually deliver what the phase promised?</p><div class="auto">agents: gsd-verifier</div></div>
+</div></div>
+
+<div class="wf-section"><div style="position:absolute;top:0;left:0;bottom:0;width:4px;background:var(--blue);border-radius:4px 0 0 4px"></div>
+<div class="wf-header"><div class="wf-num" style="background:rgba(59,130,246,.12);color:var(--blue)">2</div><h3>Quick One-Off Task</h3></div>
+<div class="wf-when">When you have a small fix, single feature, or quick change that doesn't need full project ceremony.</div>
+<div class="wf-steps">
+<div class="wf-step"><div class="wf-step-num">step 1</div><h4>Quick Start</h4><div class="cmd">/gsd:quick</div><p>Describe the task. Skips research/planning, goes straight to execution with atomic commits and state tracking.</p></div>
+<div class="wf-arrow">&#8594;</div>
+<div class="wf-step"><div class="wf-step-num">step 2</div><h4>Done</h4><div class="cmd">automatic</div><p>Code written, committed, verified. Use <code style="font-family:'Fira Code';color:var(--green);">/gsd:quick --full</code> if you want the full agent pipeline on a small task.</p></div>
+</div></div>
+
+<div class="wf-section"><div style="position:absolute;top:0;left:0;bottom:0;width:4px;background:var(--pink);border-radius:4px 0 0 4px"></div>
+<div class="wf-header"><div class="wf-num" style="background:rgba(236,72,153,.12);color:var(--pink)">3</div><h3>Build UI/UX</h3></div>
+<div class="wf-when">When you want to design and build something visual &mdash; pages, components, dashboards, landing pages.</div>
+<div class="wf-steps">
+<div class="wf-step"><div class="wf-step-num">step 1</div><h4>Describe It</h4><div class="cmd">"build me a dashboard"</div><p>Just describe what you want naturally. The UI/UX Pro Max skill activates automatically with design intelligence.</p><div class="auto">skill: ui-ux-pro-max (auto)</div></div>
+<div class="wf-arrow">&#8594;</div>
+<div class="wf-step"><div class="wf-step-num">step 2</div><h4>Brainstorm</h4><div class="cmd">/brainstorm</div><p>Explores requirements, proposes approaches with mockup descriptions, presents design for your approval.</p><div class="auto">skill: brainstorming</div></div>
+<div class="wf-arrow">&#8594;</div>
+<div class="wf-step"><div class="wf-step-num">step 3</div><h4>Plan</h4><div class="cmd">/write-plan</div><p>Breaks the approved design into implementation tasks with order and dependencies.</p><div class="auto">skill: writing-plans</div></div>
+<div class="wf-arrow">&#8594;</div>
+<div class="wf-step"><div class="wf-step-num">step 4</div><h4>Build</h4><div class="cmd">/execute-plan</div><p>Builds in batches with review checkpoints. You approve each batch before the next starts.</p><div class="auto">skill: executing-plans</div></div>
+</div></div>
+
+<div class="wf-section"><div style="position:absolute;top:0;left:0;bottom:0;width:4px;background:var(--red);border-radius:4px 0 0 4px"></div>
+<div class="wf-header"><div class="wf-num" style="background:rgba(239,68,68,.12);color:var(--red)">4</div><h3>Debug a Problem</h3></div>
+<div class="wf-when">When something is broken, failing, or behaving unexpectedly and you're not sure why.</div>
+<div class="wf-steps">
+<div class="wf-step"><div class="wf-step-num">step 1</div><h4>Start Debug</h4><div class="cmd">/gsd:debug</div><p>Describe the bug. Creates a persistent debug session with hypothesis tracking and checkpoints.</p><div class="auto">agent: gsd-debugger</div></div>
+<div class="wf-arrow">&#8594;</div>
+<div class="wf-step"><div class="wf-step-num">step 2</div><h4>Investigate</h4><div class="cmd">automatic</div><p>Scientific method: hypothesis &rarr; evidence &rarr; test &rarr; narrow down. State persists even if context resets.</p><div class="auto">skill: systematic-debugging</div></div>
+<div class="wf-arrow">&#8594;</div>
+<div class="wf-step"><div class="wf-step-num">step 3</div><h4>Fix &amp; Verify</h4><div class="cmd">automatic</div><p>Root cause identified, fix applied, tests run to confirm the fix actually works.</p><div class="auto">skill: verification-before-completion</div></div>
+</div></div>
+
+<div class="wf-section"><div style="position:absolute;top:0;left:0;bottom:0;width:4px;background:var(--purple);border-radius:4px 0 0 4px"></div>
+<div class="wf-header"><div class="wf-num" style="background:rgba(139,92,246,.12);color:var(--purple)">5</div><h3>Review &amp; Ship</h3></div>
+<div class="wf-when">When implementation is done and you want to review, verify, and complete the work.</div>
+<div class="wf-steps">
+<div class="wf-step"><div class="wf-step-num">step 1</div><h4>Code Review</h4><div class="cmd">"review my code"</div><p>Spawns the code-reviewer agent to check work against plan, coding standards, and security.</p><div class="auto">agent: code-reviewer</div></div>
+<div class="wf-arrow">&#8594;</div>
+<div class="wf-step"><div class="wf-step-num">step 2</div><h4>Verify</h4><div class="cmd">/gsd:verify-work</div><p>Goal-backward analysis: does the built code deliver what was promised?</p><div class="auto">agent: gsd-verifier</div></div>
+<div class="wf-arrow">&#8594;</div>
+<div class="wf-step"><div class="wf-step-num">step 3</div><h4>Finish</h4><div class="cmd">"finish this branch"</div><p>Options: merge to main, create PR for David's review, or cleanup. Guides you through completion.</p><div class="auto">skill: finishing-a-development-branch</div></div>
+</div></div>
+
+<div class="wf-section"><div style="position:absolute;top:0;left:0;bottom:0;width:4px;background:var(--orange);border-radius:4px 0 0 4px"></div>
+<div class="wf-header"><div class="wf-num" style="background:rgba(245,158,11,.12);color:var(--orange)">6</div><h3>Resume &amp; Remember</h3></div>
+<div class="wf-when">When you're starting a new session and want to pick up where you left off.</div>
+<div class="wf-steps">
+<div class="wf-step"><div class="wf-step-num">step 1</div><h4>Check Status</h4><div class="cmd">/gsd:progress</div><p>Shows completed phases, current work, what's next. Automatically routes you to the right action.</p></div>
+<div class="wf-arrow">&#8594;</div>
+<div class="wf-step"><div class="wf-step-num">step 2</div><h4>Resume Context</h4><div class="cmd">/gsd:resume-work</div><p>Restores full context: what was done, what's pending, blockers, and next steps from last session.</p></div>
+<div class="wf-arrow">&#8594;</div>
+<div class="wf-step"><div class="wf-step-num">option</div><h4>Search History</h4><div class="cmd">/mem-search</div><p>Search Claude-Mem's database for anything from past sessions: solutions, decisions, code patterns.</p><div class="auto">MCP: claude-mem search</div></div>
+</div></div>
+
+<div class="wf-section"><div style="position:absolute;top:0;left:0;bottom:0;width:4px;background:var(--cyan);border-radius:4px 0 0 4px"></div>
+<div class="wf-header"><div class="wf-num" style="background:rgba(6,182,212,.12);color:var(--cyan)">7</div><h3>Build a Plugin</h3></div>
+<div class="wf-when">When you want to create your own Claude Code extension with custom commands, skills, hooks, or agents.</div>
+<div class="wf-steps">
+<div class="wf-step"><div class="wf-step-num">step 1</div><h4>Start</h4><div class="cmd">/create-plugin</div><p>Guided wizard: name, purpose, what components you need (commands, skills, hooks, agents, MCP).</p><div class="auto">skills: plugin-structure, all plugin-dev skills</div></div>
+<div class="wf-arrow">&#8594;</div>
+<div class="wf-step"><div class="wf-step-num">step 2</div><h4>Build Components</h4><div class="cmd">guided</div><p>Plugin-dev skills activate automatically as you build each component. You describe what you want, I generate it.</p></div>
+<div class="wf-arrow">&#8594;</div>
+<div class="wf-step"><div class="wf-step-num">step 3</div><h4>Validate</h4><div class="cmd">"validate my plugin"</div><p>Plugin-validator agent checks structure, manifests, naming, and component wiring for issues.</p><div class="auto">agent: plugin-validator</div></div>
+</div></div>
+
+</div><!-- end workflows tab -->
+
+<!-- ======================= REFERENCE TAB ======================= -->
+<div class="tab-content" id="tab-ref">
+<div style="padding:8px 0 20px"><h2 style="font-size:22px;font-weight:700">Complete Reference</h2><p style="color:var(--text2);font-size:14px;margin-top:4px">Every command, skill, agent, and MCP server in one searchable table.</p></div>
+
+<div class="ref-filters">
+<button class="rf-btn active" data-filter="all">All (86)</button>
+<button class="rf-btn" data-filter="command" style="border-color:rgba(34,197,94,.3);color:var(--green)">/ Commands (37)</button>
+<button class="rf-btn" data-filter="skill" style="border-color:rgba(139,92,246,.3);color:var(--purple)">Skills (22)</button>
+<button class="rf-btn" data-filter="agent" style="border-color:rgba(245,158,11,.3);color:var(--orange)">Agents (17)</button>
+<button class="rf-btn" data-filter="mcp" style="border-color:rgba(6,182,212,.3);color:var(--cyan)">MCP (10)</button>
+</div>
+
+<div class="ref-wrap">
+<table id="refTable">
+<thead><tr><th>Name</th><th>Type</th><th>Source</th><th>How to Use</th><th>Description</th></tr></thead>
+<tbody>
+<tr data-type="command" data-s="/gsd:new-project gsd new project initialize"><td class="nm">/gsd:new-project</td><td><span class="badge badge-cmd">command</span></td><td><span class="src-badge">GSD</span></td><td>Type <code>/gsd:new-project</code></td><td>Initialize project with deep research and phased roadmap</td></tr>
+<tr data-type="command" data-s="/gsd:plan-phase gsd plan"><td class="nm">/gsd:plan-phase</td><td><span class="badge badge-cmd">command</span></td><td><span class="src-badge">GSD</span></td><td>Type <code>/gsd:plan-phase [N]</code></td><td>Create detailed execution plan for a phase</td></tr>
+<tr data-type="command" data-s="/gsd:execute-phase gsd execute build"><td class="nm">/gsd:execute-phase</td><td><span class="badge badge-cmd">command</span></td><td><span class="src-badge">GSD</span></td><td>Type <code>/gsd:execute-phase [N]</code></td><td>Execute plans with parallel agents and atomic commits</td></tr>
+<tr data-type="command" data-s="/gsd:quick gsd quick fast"><td class="nm">/gsd:quick</td><td><span class="badge badge-cmd">command</span></td><td><span class="src-badge">GSD</span></td><td>Type <code>/gsd:quick</code></td><td>Quick task, skip optional agents, atomic commits</td></tr>
+<tr data-type="command" data-s="/gsd:debug gsd debug bug"><td class="nm">/gsd:debug</td><td><span class="badge badge-cmd">command</span></td><td><span class="src-badge">GSD</span></td><td>Type <code>/gsd:debug</code></td><td>Systematic debugging with persistent state</td></tr>
+<tr data-type="command" data-s="/gsd:progress gsd status"><td class="nm">/gsd:progress</td><td><span class="badge badge-cmd">command</span></td><td><span class="src-badge">GSD</span></td><td>Type <code>/gsd:progress</code></td><td>Check project status, route to next action</td></tr>
+<tr data-type="command" data-s="/gsd:verify-work gsd verify"><td class="nm">/gsd:verify-work</td><td><span class="badge badge-cmd">command</span></td><td><span class="src-badge">GSD</span></td><td>Type <code>/gsd:verify-work [N]</code></td><td>Goal-backward feature validation via UAT</td></tr>
+<tr data-type="command" data-s="/gsd:resume-work gsd resume"><td class="nm">/gsd:resume-work</td><td><span class="badge badge-cmd">command</span></td><td><span class="src-badge">GSD</span></td><td>Type <code>/gsd:resume-work</code></td><td>Restore context from previous session</td></tr>
+<tr data-type="command" data-s="/gsd:pause-work gsd pause"><td class="nm">/gsd:pause-work</td><td><span class="badge badge-cmd">command</span></td><td><span class="src-badge">GSD</span></td><td>Type <code>/gsd:pause-work</code></td><td>Create context handoff when stopping mid-phase</td></tr>
+<tr data-type="command" data-s="/gsd:help gsd help"><td class="nm">/gsd:help</td><td><span class="badge badge-cmd">command</span></td><td><span class="src-badge">GSD</span></td><td>Type <code>/gsd:help</code></td><td>Show all GSD commands with usage guide</td></tr>
+<tr data-type="command" data-s="/gsd:new-milestone gsd milestone"><td class="nm">/gsd:new-milestone</td><td><span class="badge badge-cmd">command</span></td><td><span class="src-badge">GSD</span></td><td>Type <code>/gsd:new-milestone</code></td><td>Start a new milestone cycle</td></tr>
+<tr data-type="command" data-s="/gsd:complete-milestone gsd complete"><td class="nm">/gsd:complete-milestone</td><td><span class="badge badge-cmd">command</span></td><td><span class="src-badge">GSD</span></td><td>Type <code>/gsd:complete-milestone</code></td><td>Archive completed milestone, prepare next</td></tr>
+<tr data-type="command" data-s="/gsd:add-phase gsd add phase"><td class="nm">/gsd:add-phase</td><td><span class="badge badge-cmd">command</span></td><td><span class="src-badge">GSD</span></td><td>Type <code>/gsd:add-phase</code></td><td>Add a phase to end of current milestone</td></tr>
+<tr data-type="command" data-s="/gsd:remove-phase gsd remove"><td class="nm">/gsd:remove-phase</td><td><span class="badge badge-cmd">command</span></td><td><span class="src-badge">GSD</span></td><td>Type <code>/gsd:remove-phase [N]</code></td><td>Remove future phase and renumber</td></tr>
+<tr data-type="command" data-s="/gsd:insert-phase gsd insert urgent"><td class="nm">/gsd:insert-phase</td><td><span class="badge badge-cmd">command</span></td><td><span class="src-badge">GSD</span></td><td>Type <code>/gsd:insert-phase</code></td><td>Insert urgent work between existing phases</td></tr>
+<tr data-type="command" data-s="/gsd:discuss-phase gsd discuss"><td class="nm">/gsd:discuss-phase</td><td><span class="badge badge-cmd">command</span></td><td><span class="src-badge">GSD</span></td><td>Type <code>/gsd:discuss-phase [N]</code></td><td>Gather phase context through questions</td></tr>
+<tr data-type="command" data-s="/gsd:research-phase gsd research"><td class="nm">/gsd:research-phase</td><td><span class="badge badge-cmd">command</span></td><td><span class="src-badge">GSD</span></td><td>Type <code>/gsd:research-phase</code></td><td>Research implementation approaches for a phase</td></tr>
+<tr data-type="command" data-s="/gsd:map-codebase gsd map analyze"><td class="nm">/gsd:map-codebase</td><td><span class="badge badge-cmd">command</span></td><td><span class="src-badge">GSD</span></td><td>Type <code>/gsd:map-codebase</code></td><td>Analyze codebase with parallel mapper agents</td></tr>
+<tr data-type="command" data-s="/gsd:add-todo gsd todo"><td class="nm">/gsd:add-todo</td><td><span class="badge badge-cmd">command</span></td><td><span class="src-badge">GSD</span></td><td>Type <code>/gsd:add-todo</code></td><td>Capture idea or task as a todo item</td></tr>
+<tr data-type="command" data-s="/gsd:check-todos gsd todos list"><td class="nm">/gsd:check-todos</td><td><span class="badge badge-cmd">command</span></td><td><span class="src-badge">GSD</span></td><td>Type <code>/gsd:check-todos</code></td><td>List pending todos, select one to work on</td></tr>
+<tr data-type="command" data-s="/gsd:add-tests gsd tests"><td class="nm">/gsd:add-tests</td><td><span class="badge badge-cmd">command</span></td><td><span class="src-badge">GSD</span></td><td>Type <code>/gsd:add-tests [N]</code></td><td>Generate tests for a completed phase</td></tr>
+<tr data-type="command" data-s="/gsd:audit-milestone gsd audit"><td class="nm">/gsd:audit-milestone</td><td><span class="badge badge-cmd">command</span></td><td><span class="src-badge">GSD</span></td><td>Type <code>/gsd:audit-milestone</code></td><td>Audit milestone against original intent</td></tr>
+<tr data-type="command" data-s="/gsd:plan-milestone-gaps gsd gaps"><td class="nm">/gsd:plan-milestone-gaps</td><td><span class="badge badge-cmd">command</span></td><td><span class="src-badge">GSD</span></td><td>Type <code>/gsd:plan-milestone-gaps</code></td><td>Create phases to close identified gaps</td></tr>
+<tr data-type="command" data-s="/gsd:settings gsd settings config"><td class="nm">/gsd:settings</td><td><span class="badge badge-cmd">command</span></td><td><span class="src-badge">GSD</span></td><td>Type <code>/gsd:settings</code></td><td>Configure workflow toggles and model profile</td></tr>
+<tr data-type="command" data-s="/gsd:set-profile gsd profile model"><td class="nm">/gsd:set-profile</td><td><span class="badge badge-cmd">command</span></td><td><span class="src-badge">GSD</span></td><td>Type <code>/gsd:set-profile</code></td><td>Switch model quality (quality/balanced/budget)</td></tr>
+<tr data-type="command" data-s="/gsd:health gsd health diagnose"><td class="nm">/gsd:health</td><td><span class="badge badge-cmd">command</span></td><td><span class="src-badge">GSD</span></td><td>Type <code>/gsd:health</code></td><td>Diagnose planning directory health</td></tr>
+<tr data-type="command" data-s="/gsd:cleanup gsd cleanup archive"><td class="nm">/gsd:cleanup</td><td><span class="badge badge-cmd">command</span></td><td><span class="src-badge">GSD</span></td><td>Type <code>/gsd:cleanup</code></td><td>Archive completed phase directories</td></tr>
+<tr data-type="command" data-s="/gsd:update gsd update upgrade"><td class="nm">/gsd:update</td><td><span class="badge badge-cmd">command</span></td><td><span class="src-badge">GSD</span></td><td>Type <code>/gsd:update</code></td><td>Update GSD to latest version</td></tr>
+<tr data-type="command" data-s="/gsd:list-phase-assumptions gsd assumptions"><td class="nm">/gsd:list-phase-assumptions</td><td><span class="badge badge-cmd">command</span></td><td><span class="src-badge">GSD</span></td><td>Type <code>/gsd:list-phase-assumptions</code></td><td>Surface AI assumptions before planning</td></tr>
+<tr data-type="command" data-s="/gsd:reapply-patches gsd patches"><td class="nm">/gsd:reapply-patches</td><td><span class="badge badge-cmd">command</span></td><td><span class="src-badge">GSD</span></td><td>Type <code>/gsd:reapply-patches</code></td><td>Reapply local mods after GSD update</td></tr>
+<tr data-type="command" data-s="/brainstorm superpowers brainstorm ideas"><td class="nm">/brainstorm</td><td><span class="badge badge-cmd">command</span></td><td><span class="src-badge">superpowers</span></td><td>Type <code>/brainstorm</code></td><td>Explore ideas and design before building</td></tr>
+<tr data-type="command" data-s="/write-plan superpowers plan implementation"><td class="nm">/write-plan</td><td><span class="badge badge-cmd">command</span></td><td><span class="src-badge">superpowers</span></td><td>Type <code>/write-plan</code></td><td>Create detailed step-by-step implementation plan</td></tr>
+<tr data-type="command" data-s="/execute-plan superpowers execute build"><td class="nm">/execute-plan</td><td><span class="badge badge-cmd">command</span></td><td><span class="src-badge">superpowers</span></td><td>Type <code>/execute-plan</code></td><td>Execute plan in batches with review checkpoints</td></tr>
+<tr data-type="command" data-s="/mem-search claude-mem memory search"><td class="nm">/mem-search</td><td><span class="badge badge-cmd">command</span></td><td><span class="src-badge">claude-mem</span></td><td>Type <code>/mem-search</code></td><td>Search past work and decisions across sessions</td></tr>
+<tr data-type="command" data-s="/make-plan claude-mem plan docs"><td class="nm">/make-plan</td><td><span class="badge badge-cmd">command</span></td><td><span class="src-badge">claude-mem</span></td><td>Type <code>/make-plan</code></td><td>Plan with documentation and memory discovery</td></tr>
+<tr data-type="command" data-s="/create-plugin plugin-dev create plugin"><td class="nm">/create-plugin</td><td><span class="badge badge-cmd">command</span></td><td><span class="src-badge">plugin-dev</span></td><td>Type <code>/create-plugin</code></td><td>Guided end-to-end plugin creation wizard</td></tr>
+<tr data-type="command" data-s="/new-sdk-app agent-sdk scaffold app"><td class="nm">/new-sdk-app</td><td><span class="badge badge-cmd">command</span></td><td><span class="src-badge">agent-sdk</span></td><td>Type <code>/new-sdk-app</code></td><td>Scaffold new Claude Agent SDK application</td></tr>
+
+<tr data-type="skill" data-s="brainstorming superpowers creative design explore"><td class="nm">brainstorming</td><td><span class="badge badge-skill">skill</span></td><td><span class="src-badge">superpowers</span></td><td>Auto on creative work, or <code>/brainstorm</code></td><td>Explores requirements and design before implementation</td></tr>
+<tr data-type="skill" data-s="systematic-debugging superpowers debug bug root cause"><td class="nm">systematic-debugging</td><td><span class="badge badge-skill">skill</span></td><td><span class="src-badge">superpowers</span></td><td>Auto on bugs/failures</td><td>Scientific method root-cause analysis before fixes</td></tr>
+<tr data-type="skill" data-s="test-driven-development superpowers tdd tests"><td class="nm">test-driven-development</td><td><span class="badge badge-skill">skill</span></td><td><span class="src-badge">superpowers</span></td><td>Auto on implementation</td><td>Write failing test first, then code to pass</td></tr>
+<tr data-type="skill" data-s="writing-plans superpowers plan tasks steps"><td class="nm">writing-plans</td><td><span class="badge badge-skill">skill</span></td><td><span class="src-badge">superpowers</span></td><td>Auto on multi-step tasks, or <code>/write-plan</code></td><td>Break requirements into ordered implementation tasks</td></tr>
+<tr data-type="skill" data-s="executing-plans superpowers execute batches"><td class="nm">executing-plans</td><td><span class="badge badge-skill">skill</span></td><td><span class="src-badge">superpowers</span></td><td>Auto when plan exists, or <code>/execute-plan</code></td><td>Execute plan in batches with review checkpoints</td></tr>
+<tr data-type="skill" data-s="verification-before-completion superpowers verify done"><td class="nm">verification-before-completion</td><td><span class="badge badge-skill">skill</span></td><td><span class="src-badge">superpowers</span></td><td>Auto before claiming done</td><td>Run verification commands, evidence before assertions</td></tr>
+<tr data-type="skill" data-s="dispatching-parallel-agents superpowers parallel"><td class="nm">dispatching-parallel-agents</td><td><span class="badge badge-skill">skill</span></td><td><span class="src-badge">superpowers</span></td><td>Auto on 2+ independent tasks</td><td>Parallelize work across multiple agents</td></tr>
+<tr data-type="skill" data-s="subagent-driven-development superpowers subagent"><td class="nm">subagent-driven-development</td><td><span class="badge badge-skill">skill</span></td><td><span class="src-badge">superpowers</span></td><td>Auto during plan execution</td><td>Fresh agent per task with two-stage review</td></tr>
+<tr data-type="skill" data-s="requesting-code-review superpowers review"><td class="nm">requesting-code-review</td><td><span class="badge badge-skill">skill</span></td><td><span class="src-badge">superpowers</span></td><td>Say <code>"review my code"</code></td><td>Request spec compliance and quality review</td></tr>
+<tr data-type="skill" data-s="receiving-code-review superpowers feedback"><td class="nm">receiving-code-review</td><td><span class="badge badge-skill">skill</span></td><td><span class="src-badge">superpowers</span></td><td>Auto when receiving feedback</td><td>Verify feedback before implementing changes</td></tr>
+<tr data-type="skill" data-s="finishing-a-development-branch superpowers merge pr ship"><td class="nm">finishing-a-development-branch</td><td><span class="badge badge-skill">skill</span></td><td><span class="src-badge">superpowers</span></td><td>Say <code>"finish this branch"</code></td><td>Merge, PR, or cleanup options for completion</td></tr>
+<tr data-type="skill" data-s="using-git-worktrees superpowers git worktree"><td class="nm">using-git-worktrees</td><td><span class="badge badge-skill">skill</span></td><td><span class="src-badge">superpowers</span></td><td>Say <code>"create a worktree"</code></td><td>Isolated git worktrees for feature work</td></tr>
+<tr data-type="skill" data-s="writing-skills superpowers create skill author"><td class="nm">writing-skills</td><td><span class="badge badge-skill">skill</span></td><td><span class="src-badge">superpowers</span></td><td>Say <code>"create a new skill"</code></td><td>Create or edit skills with TDD methodology</td></tr>
+<tr data-type="skill" data-s="ui-ux-pro-max design style color typography"><td class="nm">ui-ux-pro-max</td><td><span class="badge badge-skill">skill</span></td><td><span class="src-badge">ui-ux-pro-max</span></td><td>Auto on UI/UX work, or <code>"use ui-ux-pro-max"</code></td><td>50 styles, 21 palettes, 50 fonts, stack guidelines</td></tr>
+<tr data-type="skill" data-s="plugin-structure plugin-dev scaffold"><td class="nm">plugin-structure</td><td><span class="badge badge-skill">skill</span></td><td><span class="src-badge">plugin-dev</span></td><td>Auto on plugin creation</td><td>Scaffold plugin directories and manifests</td></tr>
+<tr data-type="skill" data-s="skill-development plugin-dev create skill"><td class="nm">skill-development</td><td><span class="badge badge-skill">skill</span></td><td><span class="src-badge">plugin-dev</span></td><td>Auto on skill creation</td><td>Create skills with progressive disclosure</td></tr>
+<tr data-type="skill" data-s="hook-development plugin-dev hook event"><td class="nm">hook-development</td><td><span class="badge badge-skill">skill</span></td><td><span class="src-badge">plugin-dev</span></td><td>Auto on hook creation</td><td>Create event-driven hooks (SessionStart, etc.)</td></tr>
+<tr data-type="skill" data-s="command-development plugin-dev slash command"><td class="nm">command-development</td><td><span class="badge badge-skill">skill</span></td><td><span class="src-badge">plugin-dev</span></td><td>Auto on command creation</td><td>Create slash commands with YAML frontmatter</td></tr>
+<tr data-type="skill" data-s="agent-development plugin-dev create agent"><td class="nm">agent-development</td><td><span class="badge badge-skill">skill</span></td><td><span class="src-badge">plugin-dev</span></td><td>Auto on agent creation</td><td>Create autonomous agents with system prompts</td></tr>
+<tr data-type="skill" data-s="mcp-integration plugin-dev mcp server connect"><td class="nm">mcp-integration</td><td><span class="badge badge-skill">skill</span></td><td><span class="src-badge">plugin-dev</span></td><td>Auto on MCP setup</td><td>Integrate external MCP servers into plugins</td></tr>
+<tr data-type="skill" data-s="plugin-settings plugin-dev config local"><td class="nm">plugin-settings</td><td><span class="badge badge-skill">skill</span></td><td><span class="src-badge">plugin-dev</span></td><td>Auto on settings work</td><td>Per-project plugin configuration files</td></tr>
+
+<tr data-type="agent" data-s="code-reviewer superpowers review quality"><td class="nm">code-reviewer</td><td><span class="badge badge-agent">agent</span></td><td><span class="src-badge">superpowers</span></td><td>Say <code>"review my code"</code></td><td>Validates work against plan and coding standards</td></tr>
+<tr data-type="agent" data-s="agent-creator plugin-dev create agent"><td class="nm">agent-creator</td><td><span class="badge badge-agent">agent</span></td><td><span class="src-badge">plugin-dev</span></td><td>Say <code>"create an agent"</code></td><td>Generate agent specs from requirements</td></tr>
+<tr data-type="agent" data-s="plugin-validator plugin-dev validate check"><td class="nm">plugin-validator</td><td><span class="badge badge-agent">agent</span></td><td><span class="src-badge">plugin-dev</span></td><td>Say <code>"validate my plugin"</code></td><td>Comprehensive plugin structure validation</td></tr>
+<tr data-type="agent" data-s="skill-reviewer plugin-dev review skill"><td class="nm">skill-reviewer</td><td><span class="badge badge-agent">agent</span></td><td><span class="src-badge">plugin-dev</span></td><td>Say <code>"review my skill"</code></td><td>Skill quality and best practices review</td></tr>
+<tr data-type="agent" data-s="agent-sdk-verifier-ts agent-sdk typescript"><td class="nm">agent-sdk-verifier-ts</td><td><span class="badge badge-agent">agent</span></td><td><span class="src-badge">agent-sdk</span></td><td>Auto after TS SDK app created</td><td>Verify TypeScript Agent SDK application</td></tr>
+<tr data-type="agent" data-s="agent-sdk-verifier-py agent-sdk python"><td class="nm">agent-sdk-verifier-py</td><td><span class="badge badge-agent">agent</span></td><td><span class="src-badge">agent-sdk</span></td><td>Auto after PY SDK app created</td><td>Verify Python Agent SDK application</td></tr>
+<tr data-type="agent" data-s="gsd-planner gsd plan tasks"><td class="nm">gsd-planner</td><td><span class="badge badge-agent">agent</span></td><td><span class="src-badge">GSD</span></td><td>Spawned by <code>/gsd:plan-phase</code></td><td>Creates executable phase plans with tasks</td></tr>
+<tr data-type="agent" data-s="gsd-executor gsd execute build code"><td class="nm">gsd-executor</td><td><span class="badge badge-agent">agent</span></td><td><span class="src-badge">GSD</span></td><td>Spawned by <code>/gsd:execute-phase</code></td><td>Executes plans with atomic commits</td></tr>
+<tr data-type="agent" data-s="gsd-debugger gsd debug scientific method"><td class="nm">gsd-debugger</td><td><span class="badge badge-agent">agent</span></td><td><span class="src-badge">GSD</span></td><td>Spawned by <code>/gsd:debug</code></td><td>Scientific method debugging with checkpoints</td></tr>
+<tr data-type="agent" data-s="gsd-verifier gsd verify validate"><td class="nm">gsd-verifier</td><td><span class="badge badge-agent">agent</span></td><td><span class="src-badge">GSD</span></td><td>Spawned by <code>/gsd:verify-work</code></td><td>Goal-backward phase verification</td></tr>
+<tr data-type="agent" data-s="gsd-project-researcher gsd research domain"><td class="nm">gsd-project-researcher</td><td><span class="badge badge-agent">agent</span></td><td><span class="src-badge">GSD</span></td><td>Spawned by <code>/gsd:new-project</code></td><td>Domain ecosystem research (x4 parallel)</td></tr>
+<tr data-type="agent" data-s="gsd-phase-researcher gsd research phase"><td class="nm">gsd-phase-researcher</td><td><span class="badge badge-agent">agent</span></td><td><span class="src-badge">GSD</span></td><td>Spawned by <code>/gsd:plan-phase</code></td><td>Research implementation approaches</td></tr>
+<tr data-type="agent" data-s="gsd-roadmapper gsd roadmap phases"><td class="nm">gsd-roadmapper</td><td><span class="badge badge-agent">agent</span></td><td><span class="src-badge">GSD</span></td><td>Spawned by <code>/gsd:new-project</code></td><td>Creates phased project roadmaps</td></tr>
+<tr data-type="agent" data-s="gsd-codebase-mapper gsd map codebase"><td class="nm">gsd-codebase-mapper</td><td><span class="badge badge-agent">agent</span></td><td><span class="src-badge">GSD</span></td><td>Spawned by <code>/gsd:map-codebase</code></td><td>Parallel codebase structure analysis</td></tr>
+<tr data-type="agent" data-s="gsd-research-synthesizer gsd synthesize"><td class="nm">gsd-research-synthesizer</td><td><span class="badge badge-agent">agent</span></td><td><span class="src-badge">GSD</span></td><td>Spawned automatically</td><td>Synthesizes parallel research outputs</td></tr>
+<tr data-type="agent" data-s="gsd-plan-checker gsd verify plan quality"><td class="nm">gsd-plan-checker</td><td><span class="badge badge-agent">agent</span></td><td><span class="src-badge">GSD</span></td><td>Spawned automatically</td><td>Verifies plan quality before execution</td></tr>
+<tr data-type="agent" data-s="gsd-integration-checker gsd integration"><td class="nm">gsd-integration-checker</td><td><span class="badge badge-agent">agent</span></td><td><span class="src-badge">GSD</span></td><td>Spawned automatically</td><td>Cross-phase integration verification</td></tr>
+
+<tr data-type="mcp" data-s="gmail email read send draft"><td class="nm">Gmail</td><td><span class="badge badge-mcp">MCP</span></td><td><span class="src-badge">cloud</span></td><td>Say <code>"check my email"</code></td><td>Read, search, and draft emails</td></tr>
+<tr data-type="mcp" data-s="google calendar events schedule meeting"><td class="nm">Google Calendar</td><td><span class="badge badge-mcp">MCP</span></td><td><span class="src-badge">cloud</span></td><td>Say <code>"what's on my calendar"</code></td><td>View, create, and manage calendar events</td></tr>
+<tr data-type="mcp" data-s="otter ai transcripts meeting"><td class="nm">Otter.ai</td><td><span class="badge badge-mcp">MCP</span></td><td><span class="src-badge">cloud</span></td><td>Say <code>"search my transcripts"</code></td><td>Search and read meeting transcripts</td></tr>
+<tr data-type="mcp" data-s="figma design screenshot code connect"><td class="nm">Figma</td><td><span class="badge badge-mcp">MCP</span></td><td><span class="src-badge">cloud</span></td><td>Share a Figma URL</td><td>Read designs, screenshots, Code Connect</td></tr>
+<tr data-type="mcp" data-s="chrome browser automation click navigate"><td class="nm">Chrome</td><td><span class="badge badge-mcp">MCP</span></td><td><span class="src-badge">extension</span></td><td>Say <code>"open Chrome"</code></td><td>Full browser automation: navigate, click, fill</td></tr>
+<tr data-type="mcp" data-s="claude-mem memory search timeline"><td class="nm">Claude-Mem Search</td><td><span class="badge badge-mcp">MCP</span></td><td><span class="src-badge">claude-mem</span></td><td><code>/mem-search</code> or ask naturally</td><td>Search work history, timeline, observations</td></tr>
+<tr data-type="mcp" data-s="context7 documentation library docs"><td class="nm">Context7</td><td><span class="badge badge-mcp">MCP</span></td><td><span class="src-badge">cloud</span></td><td>Automatic for library docs</td><td>Up-to-date library and framework documentation</td></tr>
+<tr data-type="mcp" data-s="gamma presentation slides document"><td class="nm">Gamma</td><td><span class="badge badge-mcp">MCP</span></td><td><span class="src-badge">cloud</span></td><td>Say <code>"create a presentation"</code></td><td>Generate AI presentations, docs, social posts</td></tr>
+<tr data-type="mcp" data-s="indeed jobs search company career"><td class="nm">Indeed</td><td><span class="badge badge-mcp">MCP</span></td><td><span class="src-badge">cloud</span></td><td>Say <code>"search Indeed for..."</code></td><td>Search jobs, company data, resume access</td></tr>
+<tr data-type="mcp" data-s="jotform forms survey create"><td class="nm">Jotform</td><td><span class="badge badge-mcp">MCP</span></td><td><span class="src-badge">cloud</span></td><td>Say <code>"create a form"</code></td><td>Create, search, and manage forms</td></tr>
+</tbody>
+</table>
+</div>
+<div class="no-results" id="noResults">No results found. Try different search terms.</div>
+</div><!-- end ref tab -->
+
+</main>
+
+<script>
+document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>{document.querySelectorAll('.tab').forEach(x=>{x.classList.remove('active');x.setAttribute('aria-selected','false')});document.querySelectorAll('.tab-content').forEach(c=>c.classList.remove('active'));t.classList.add('active');t.setAttribute('aria-selected','true');document.getElementById('tab-'+t.dataset.tab).classList.add('active')}));
+document.querySelectorAll('.rf-btn').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.rf-btn').forEach(x=>x.classList.remove('active'));b.classList.add('active');filterTable()}));
+const searchEl=document.getElementById('search');
+searchEl.addEventListener('input',()=>{const active=document.querySelector('.tab.active').dataset.tab;if(active!=='ref'){document.querySelectorAll('.tab').forEach(x=>{x.classList.remove('active');x.setAttribute('aria-selected','false')});document.querySelectorAll('.tab-content').forEach(c=>c.classList.remove('active'));const rt=document.querySelector('[data-tab="ref"]');rt.classList.add('active');rt.setAttribute('aria-selected','true');document.getElementById('tab-ref').classList.add('active')}filterTable()});
+function filterTable(){const q=searchEl.value.toLowerCase();const f=document.querySelector('.rf-btn.active').dataset.filter;let v=0;document.querySelectorAll('#refTable tbody tr').forEach(r=>{const mt=f==='all'||r.dataset.type===f;const ms=!q||r.dataset.s.toLowerCase().includes(q)||(r.textContent||'').toLowerCase().includes(q);const show=mt&&ms;r.classList.toggle('hidden',!show);if(show)v++});document.getElementById('noResults').style.display=v===0?'block':'none'}
+</script>
+</body>
+</html>
